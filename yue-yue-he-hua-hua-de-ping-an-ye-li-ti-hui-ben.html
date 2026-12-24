@@ -82,6 +82,86 @@
     #dots i.on { width: 14px; }
     #readBtn { padding: 0 13px 0 10px !important; font-size: 14px; }
   }
+
+  /* ===== 横屏手机：控件贴安全区、收紧占高，把画面让给书 ===== */
+  @media (orientation: landscape) and (max-height: 540px) and (max-width: 1100px) {
+    #hint {
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      font-size: 12px; padding: 5px 10px;
+    }
+    #pageLabel {
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      font-size: 12px; padding: 5px 10px;
+    }
+    #bar {
+      bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      padding: 4px 6px; gap: 4px;
+      max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    }
+    #bar button { width: 42px; height: 42px; }
+    #dots { gap: 4px; padding: 0 2px; }
+    #dots i { width: 6px; height: 6px; }
+    #dots i.on { width: 15px; }
+    #readBtn { padding: 0 14px 0 11px !important; font-size: 14px; }
+    .sep { height: 22px; }
+  }
+
+  /* ===== 竖屏温馨提示：横过来读，书更大 ===== */
+  #rotateTip {
+    position: fixed; inset: 0; z-index: 15; display: none;
+    align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 22px
+             calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: radial-gradient(120% 90% at 50% 32%, rgba(29,58,52,.62) 0%, rgba(13,28,34,.82) 78%);
+  }
+  #rotateTip.show { display: flex; }
+  #rotateTip .card {
+    width: 100%; max-width: 330px; text-align: center;
+    background: #fdf8ec; color: #3d2c22; border-radius: 26px;
+    padding: 26px 24px 20px;
+    border: 2px solid rgba(201,168,106,.65);
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  #rotateTip .phoneWrap { height: 92px; display: grid; place-items: center; }
+  #rotateTip .phone {
+    width: 44px; height: 78px; border-radius: 10px;
+    border: 3.5px solid #17503c; background: #eaf3ee;
+    display: grid; place-items: center;
+    animation: tipTurn 2.2s ease-in-out infinite;
+    transform-origin: 50% 50%;
+  }
+  #rotateTip .phone span { color: #f2b705; font-size: 24px; line-height: 1; }
+  @keyframes tipTurn {
+    0%, 18% { transform: rotate(0deg); }
+    48%, 82% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rotateTip .phone { animation: none; transform: rotate(-90deg); }
+  }
+  #rotateTip h2 {
+    margin: 6px 0 0; font-size: 23px; line-height: 1.35; color: #17503c;
+    font-family: "STKaiti","KaiTi","楷体","PingFang SC","Microsoft YaHei",serif;
+    letter-spacing: .04em;
+  }
+  #rotateTip p { margin: 10px 0 0; font-size: 14.5px; line-height: 1.65; color: #7a6a55; }
+  #rotateTip .goBtn {
+    appearance: none; border: 0; cursor: pointer; font-family: inherit;
+    width: 100%; height: 52px; margin-top: 20px; border-radius: 999px;
+    background: #c93a3a; color: #fdf6e3; font-size: 17px; letter-spacing: .1em;
+    box-shadow: 0 8px 22px rgba(201,58,58,.35);
+    transition: background .18s, transform .12s;
+  }
+  #rotateTip .goBtn:hover { background: #db4848; }
+  #rotateTip .goBtn:active { transform: scale(.97); }
+  #rotateTip .stayBtn {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    font-family: inherit; margin-top: 6px; padding: 10px 16px;
+    font-size: 14.5px; color: #7a6a55; letter-spacing: .06em;
+  }
+  #rotateTip .stayBtn:active { color: #3d2c22; }
 </style>
 </head>
 <body>
@@ -104,6 +184,16 @@
   </button>
 </nav>
 
+<div id="rotateTip" role="dialog" aria-label="横屏阅读提示">
+  <div class="card">
+    <div class="phoneWrap" aria-hidden="true"><div class="phone"><span>★</span></div></div>
+    <h2>横过来读，书更大</h2>
+    <p id="rotateTipText">把手机横过来，玥玥和花花的书会铺满整个屏幕，拼音也看得更清楚。</p>
+    <button class="goBtn" id="rotateGoBtn">横屏读</button>
+    <button class="stayBtn" id="rotateStayBtn">就竖着读</button>
+  </div>
+</div>
+
 <div id="loading"><div><div class="star">★</div><p>正在把圣诞树立起来…</p></div></div>
 <div id="err"></div>
 
@@ -117,6 +207,10 @@ window.addEventListener("error", function (e) {
   errBox.textContent = "出了点小问题：" + (e.message || e.type);
 });
 var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 手机（竖屏或横屏打开都算）：拼音和英文在纹理里直接放大一档，横过来指读更清楚；桌面保持原字号
+var IS_PHONE = Math.min(window.innerWidth, window.innerHeight) <= 540 &&
+               Math.max(window.innerWidth, window.innerHeight) <= 1100;
+var PY_RATIO = IS_PHONE ? 0.43 : 0.34;
 
 /* ================= 故事数据 ================= */
 // 每句：[ [字, 拼音], ... ]，lines 为每行字数
@@ -199,9 +293,9 @@ function drawPinyinLine(x, chars, cx, cy, size, color, pyColor, depthColor) {
     x.textAlign = "center"; x.textBaseline = "middle";
     chars.forEach(function (ch, i) {
       var px = sx + i * gap;
-      var pyY = cy - size * 0.68;
+      var pyY = cy - size * (IS_PHONE ? 0.73 : 0.68);
       if (ch[1]) {
-        x.font = "600 " + Math.round(size * 0.34) + "px " + SANS;
+        x.font = "600 " + Math.round(size * PY_RATIO) + "px " + SANS;
         x.fillStyle = depth;
         x.fillText(ch[1], px + 1.2, pyY + 1.6);
         x.fillStyle = pyColor;
@@ -607,8 +701,9 @@ function coverTexture() {
     circ(x, 70, 70, 19, "#f7d774");
     circ(x, 82, 61, 16, "#14452f");
     // 书名（拼音 + 大字，两行；收一号，留足边距）
-    drawPinyinLine(x, TITLE.slice(0, 5), w / 2, 176, 70, "#fdf6e3", "#ffd76a", "rgba(3,24,16,.45)");
-    drawPinyinLine(x, TITLE.slice(5), w / 2, 284, 70, "#fdf6e3", "#ffd76a", "rgba(3,24,16,.45)");
+    var titleSize = IS_PHONE ? 72 : 70;
+    drawPinyinLine(x, TITLE.slice(0, 5), w / 2, 176, titleSize, "#fdf6e3", "#ffd76a", "rgba(3,24,16,.45)");
+    drawPinyinLine(x, TITLE.slice(5), w / 2, 284, titleSize, "#fdf6e3", "#ffd76a", "rgba(3,24,16,.45)");
     // 雪地
     x.fillStyle = "#eef4f2"; x.beginPath();
     x.moveTo(0, h - 210); x.quadraticCurveTo(w * 0.3, h - 268, w * 0.55, h - 224);
@@ -650,12 +745,12 @@ function leftPageTexture(idx) {
     var at = 0, ys = [302, 458];
     pg.lines.forEach(function (n, li) {
       var chars = pg.cn.slice(at, at + n); at += n;
-      drawPinyinLine(x, chars, w / 2, ys[li], 80, "#3d2c22", "#b07a3f");
+      drawPinyinLine(x, chars, w / 2, ys[li], IS_PHONE ? 82 : 80, "#3d2c22", "#b07a3f");
     });
-    // 英文句（与中文对应；长句自动收字号，不贴边）
-    var enSize = 31;
+    // 英文句（与中文对应；长句自动收字号，不贴边；手机上放大一档）
+    var enSize = IS_PHONE ? 34 : 31;
     x.font = "italic 600 " + enSize + "px Georgia, 'Times New Roman', serif";
-    while (enSize > 23 && x.measureText(pg.en).width > w - 150) {
+    while (enSize > (IS_PHONE ? 26 : 23) && x.measureText(pg.en).width > w - (IS_PHONE ? 120 : 150)) {
       enSize -= 1;
       x.font = "italic 600 " + enSize + "px Georgia, 'Times New Roman', serif";
     }
@@ -775,7 +870,7 @@ function endRightTexture() {
     circ(x, w / 2, 262, 76, "#f7d774");
     circ(x, w / 2 + 42, 236, 63, "#1a2f52");
     drawPinyinLine(x, [["晚","wǎn"],["安","ān"],["，",""],["明","míng"],["天","tiān"],["见","jiàn"],["。",""]],
-      w / 2, 512, 54, "#fdf6e3", "#ffd76a", "rgba(4,16,34,.5)");
+      w / 2, 512, IS_PHONE ? 56 : 54, "#fdf6e3", "#ffd76a", "rgba(4,16,34,.5)");
     drawRaisedText(x, "爸 爸 和 Wally", w / 2, 652, "32px " + KAI,
       "rgba(253,246,227,.88)", "rgba(4,16,34,.45)");
     // 雪地剪影
@@ -1823,21 +1918,71 @@ window.addEventListener("keydown", function (e) {
 
 /* ================= 相机与尺寸 ================= */
 var parallax = { x: 0, y: 0, tx: 0, ty: 0 };
-var camDist = 9, camDistTarget = 9, lookY = 0;
+var camDist = 9, camDistTarget = 9;
+var lookYCover = -0.12, lookYOpen = -0.12; // 注视点高度：封面/打开分开，横屏时打开的书往下让出树顶
+var LANDSCAPE_PHONE = false;
+var rotateTip = document.getElementById("rotateTip");
+var rotateTipDismissed = false;
 function layout() {
   var w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
-  camera.fov = camera.aspect < 0.75 ? 50 : 40;
+  // 横屏手机：书体铺满画面；竖屏手机：温馨提示横过来；桌面保持原取景
+  LANDSCAPE_PHONE = w > h && h <= 540 && w <= 1100;
+  var portraitPhone = h >= w && w <= 820;
+  rotateTip.classList.toggle("show", portraitPhone && !rotateTipDismissed);
+  var tanHalf, halfW, halfH, margin;
+  if (LANDSCAPE_PHONE) {
+    camera.fov = 38;
+    halfW = 2.60; halfH = 2.07; margin = 1.0;
+    lookYCover = -0.30; lookYOpen = 0.44;
+  } else {
+    camera.fov = camera.aspect < 0.75 ? 50 : 40;
+    halfW = 2.64; halfH = 2.55; margin = 1.03;
+    lookYCover = lookYOpen = camera.aspect < 0.75 ? -0.3 : -0.12;
+  }
   camera.updateProjectionMatrix();
-  var tanHalf = Math.tan(camera.fov * Math.PI / 360);
-  var halfW = 2.64, halfH = 2.55;
-  camDistTarget = Math.max(halfW / (tanHalf * camera.aspect), halfH / tanHalf) * 1.03;
-  lookY = camera.aspect < 0.75 ? -0.3 : -0.12;
+  tanHalf = Math.tan(camera.fov * Math.PI / 360);
+  camDistTarget = Math.max(halfW / (tanHalf * camera.aspect), halfH / tanHalf) * margin;
 }
 window.addEventListener("resize", layout);
+window.addEventListener("orientationchange", function () { setTimeout(layout, 60); });
 layout();
-camDist = camDistTarget * 0.74;
+camDist = camDistTarget * (LANDSCAPE_PHONE ? 0.69 : camera.aspect < 0.75 ? 0.73 : 0.74);
+
+/* 竖屏提示：一键尝试全屏 + 锁定横屏，失败静默（iOS 等不支持时靠手动横过来） */
+document.getElementById("rotateStayBtn").addEventListener("click", function () {
+  rotateTipDismissed = true;
+  rotateTip.classList.remove("show");
+});
+document.getElementById("rotateGoBtn").addEventListener("click", function () {
+  ensureAudio();
+  var attempt = Promise.resolve();
+  try {
+    if (document.documentElement.requestFullscreen) {
+      attempt = Promise.resolve(document.documentElement.requestFullscreen({ navigationUI: "hide" }))
+        .catch(function () {
+          return document.documentElement.requestFullscreen();
+        }).catch(function () {});
+    }
+  } catch (e) { attempt = Promise.resolve(); }
+  attempt.then(function () {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        return screen.orientation.lock("landscape").catch(function () {});
+      }
+    } catch (e) {}
+  }).then(function () {
+    setTimeout(function () {
+      layout();
+      if (window.innerHeight >= window.innerWidth) {
+        // 没锁成功也不报错，温柔提醒手动横过来
+        document.getElementById("rotateTipText").textContent =
+          "把手机横过来就好啦，书会铺满整个屏幕，拼音也看得更清楚。";
+      }
+    }, 500);
+  });
+});
 
 /* ================= 主循环 ================= */
 var lastMs = performance.now(), firstFrame = true;
@@ -1856,20 +2001,20 @@ function frame(nowMs) {
     }
     applyState(p, t);
 
-    // 相机：封面时推近，打开后拉远；轻微视差
-    var coverZoom = camera.aspect < 0.75 ? 0.73 : 0.74;
+    // 相机：封面时推近，打开后拉远；轻微视差。横屏手机取景更满，注视点随翻页滑动
+    var coverZoom = LANDSCAPE_PHONE ? 0.69 : camera.aspect < 0.75 ? 0.73 : 0.74;
     var zoom = coverZoom + (1 - coverZoom) * clamp01(p);
     camDist += (camDistTarget * zoom - camDist) * Math.min(1, dt * 3.2);
     parallax.x += (parallax.tx - parallax.x) * Math.min(1, dt * 3);
     parallax.y += (parallax.ty - parallax.y) * Math.min(1, dt * 3);
     var az = REDUCED ? 0 : parallax.x;
-    var el = (camera.aspect < 0.75 ? 0.63 : 0.52) - (REDUCED ? 0 : parallax.y);
+    var el = (LANDSCAPE_PHONE ? 0.53 : camera.aspect < 0.75 ? 0.63 : 0.52) - (REDUCED ? 0 : parallax.y);
     camera.position.set(
       Math.sin(az) * Math.cos(el) * camDist,
       Math.sin(el) * camDist,
       Math.cos(az) * Math.cos(el) * camDist
     );
-    camera.lookAt(0, lookY, 0.18);
+    camera.lookAt(0, lookYCover + (lookYOpen - lookYCover) * clamp01(p), 0.18);
 
     // 彩灯呼吸
     if (!REDUCED) bulbGroups.forEach(function (b) {
