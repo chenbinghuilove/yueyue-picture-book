@@ -39,14 +39,19 @@
   }
   #bar button {
     appearance: none; border: 0; background: transparent; color: #fdf6e3;
-    width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    width: 56px; height: 56px; border-radius: 50%; cursor: pointer;
     display: grid; place-items: center; flex: none; padding: 0;
     transition: background .18s, opacity .18s, transform .12s;
   }
   #bar button:hover { background: rgba(253,246,227,.14); }
   #bar button:active { transform: scale(.92); }
   #bar button:disabled { opacity: .28; pointer-events: none; }
-  #bar button svg { width: 22px; height: 22px; display: block; }
+  #bar button svg { width: 27px; height: 27px; display: block; }
+  /* 翻页箭头：大圆钮，孩子的手指也好点；下一页金色引导 */
+  #prevBtn, #nextBtn { background: rgba(253,246,227,.13); }
+  #nextBtn { background: rgba(255,215,106,.26); color: #ffe9a8; }
+  #prevBtn:hover { background: rgba(253,246,227,.22); }
+  #nextBtn:hover { background: rgba(255,215,106,.4); }
   #dots { display: flex; gap: 5px; padding: 0 4px; align-items: center; }
   #dots i {
     width: 7px; height: 7px; border-radius: 50%; background: rgba(253,246,227,.32);
@@ -61,6 +66,60 @@
   #readBtn:hover { background: rgba(219, 72, 72, .95) !important; }
   #readBtn svg { width: 20px; height: 20px; }
   .sep { width: 1px; height: 26px; background: rgba(253,246,227,.2); flex: none; }
+
+  /* ===== 页角卷起提示：告诉孩子「点这边能翻页」 =====
+     左右下角各一枚卷起的页角，平时安安静静，隔几秒轻轻掀一下；
+     手指按到热区时立刻长大，松手就翻。纯提示，不挡点击。 */
+  .curlHint {
+    position: fixed; z-index: 6; width: 58px; height: 58px;
+    pointer-events: none; opacity: 0; transition: opacity .35s;
+  }
+  body[data-view="book"] .curlHint { opacity: 1; }
+  body[data-view="book"] .curlHint.off { opacity: 0; }
+  #curlNext {
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  #curlPrev {
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    transform: scaleX(-1);
+  }
+  .curlHint .curlPaper, .flat-curl .curlPaper {
+    position: absolute; right: 0; bottom: 0; width: 100%; height: 100%;
+    clip-path: polygon(100% 0, 0 100%, 100% 100%);
+    background: linear-gradient(315deg, #b98d4f 0%, #e9d3a1 34%, #fdf6e3 62%, rgba(253,246,227,.25) 100%);
+    filter: drop-shadow(-4px -4px 7px rgba(0,0,0,.4));
+    transform-origin: 100% 100%;
+    animation: curlTease 3.6s ease-in-out infinite;
+  }
+  .curlHint svg, .flat-curl svg {
+    position: absolute; right: 5px; bottom: 5px; width: 24px; height: 24px;
+    color: #7a4a12; animation: curlTease 3.6s ease-in-out infinite;
+    transform-origin: 100% 100%;
+  }
+  @keyframes curlTease {
+    0%, 62%, 100% { transform: scale(.8); opacity: .72; }
+    76% { transform: scale(1.04); opacity: 1; }
+    88% { transform: scale(.9); opacity: .88; }
+  }
+  .curlHint.hover .curlPaper, .curlHint.hover svg, .flat-curl.hover .curlPaper, .flat-curl.hover svg { animation: none; transform: scale(1.08); opacity: 1; }
+  .curlHint.press .curlPaper, .curlHint.press svg, .flat-curl.press .curlPaper, .flat-curl.press svg {
+    animation: none; transform: scale(1.32); opacity: 1;
+    transition: transform .12s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .curlHint .curlPaper, .curlHint svg, .flat-curl svg { animation: none; transform: scale(.92); opacity: .9; }
+  }
+  /* 平面版的页角长在书页自己的角上 */
+  .flat-curl {
+    position: absolute; z-index: 20; width: 7.5cqw; height: 7.5cqw;
+    min-width: 40px; min-height: 40px; max-width: 72px; max-height: 72px;
+    pointer-events: none; transition: opacity .35s;
+  }
+  .flat-curl.next { right: 0; bottom: 0; }
+  .flat-curl.prev { left: 0; bottom: 0; transform: scaleX(-1); }
+  .flat-curl.off { opacity: 0; }
 
   #loading {
     position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
@@ -78,9 +137,14 @@
   }
   @media (max-width: 430px) {
     #hint { font-size: 12px; padding: 6px 11px; }
-    #dots i { width: 6px; height: 6px; }
-    #dots i.on { width: 14px; }
+    #bar { gap: 4px; padding: 5px 6px; }
+    #bar button { width: 52px; height: 52px; }
+    #dots { gap: 3px; padding: 0 1px; }
+    #dots i { width: 5px; height: 5px; }
+    #dots i.on { width: 12px; }
     #readBtn { padding: 0 13px 0 10px !important; font-size: 14px; }
+    .curlHint { width: 50px; height: 50px; }
+    #curlNext, #curlPrev { bottom: calc(84px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
   }
 
   /* ===== 横屏手机：控件贴安全区、收紧占高，把画面让给书 ===== */
@@ -100,7 +164,11 @@
       padding: 4px 6px; gap: 4px;
       max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
     }
-    #bar button { width: 42px; height: 42px; }
+    #bar button { width: 50px; height: 50px; }
+    #bar button svg { width: 24px; height: 24px; }
+    .curlHint { width: 48px; height: 48px; }
+    #curlNext { bottom: calc(72px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); right: calc(6px + env(safe-area-inset-right, 0px)); }
+    #curlPrev { bottom: calc(72px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); left: calc(6px + env(safe-area-inset-left, 0px)); }
     #dots { gap: 4px; padding: 0 2px; }
     #dots i { width: 6px; height: 6px; }
     #dots i.on { width: 15px; }
@@ -455,7 +523,7 @@
   /* 张开的书：左右跨页，左页文字、右页整幅插画，中间书脊 */
   .flat-book {
     position: relative; container-type: inline-size;
-    width: min(100%, 1060px, calc((100dvh - 168px) * 1.6));
+    width: min(100%, 1060px, calc((100dvh - 182px) * 1.6));
     aspect-ratio: 1.6; touch-action: none; cursor: grab;
   }
   .flat-book.dragging { cursor: grabbing; }
@@ -552,7 +620,7 @@
   .flat-cn > div + div { margin-top: .3em; }
   .flat-en { margin-top: 14px; margin-top: 2.4cqw; padding: 0 3%;
     font-size: 16px; font-size: 3.15cqw; line-height: 1.45; color: #7a6a55; letter-spacing: .02em; }
-  .flat-pageno { position: absolute; left: 7%; bottom: 3.4%;
+  .flat-pageno { position: absolute; left: 11%; bottom: 3.4%;
     font-size: 12.5px; font-size: 2.5cqw; color: #b49b72; font-variant-numeric: tabular-nums; }
   /* 左页书名页（封面跨页） */
   .flat-titlepage .flat-cn { font-size: 36px; font-size: 6.9cqw; letter-spacing: .06em; color: #17503c; line-height: 1.66; }
@@ -569,14 +637,18 @@
   }
   .flat-bar button {
     appearance: none; border: 0; background: transparent; color: #fdf6e3;
-    width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    width: 56px; height: 56px; border-radius: 50%; cursor: pointer;
     display: grid; place-items: center; flex: none; padding: 0; font-family: inherit;
     transition: background .18s, opacity .18s, transform .12s;
   }
   .flat-bar button:hover { background: rgba(253,246,227,.15); }
   .flat-bar button:active { transform: scale(.92); }
   .flat-bar button:disabled { opacity: .28; pointer-events: none; }
-  .flat-bar button svg { width: 22px; height: 22px; display: block; }
+  .flat-bar button svg { width: 27px; height: 27px; display: block; }
+  #flatPrev, #flatNext { background: rgba(253,246,227,.13); }
+  #flatNext { background: rgba(255,215,106,.26); color: #ffe9a8; }
+  #flatPrev:hover { background: rgba(253,246,227,.22); }
+  #flatNext:hover { background: rgba(255,215,106,.4); }
   #flatDots { display: flex; gap: 5px; padding: 0 4px; align-items: center; }
   #flatDots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(253,246,227,.35); transition: all .25s; flex: none; }
   #flatDots i.on { background: #ffd76a; width: 18px; border-radius: 99px; }
@@ -592,19 +664,28 @@
     background: rgba(61,44,34,.55); border: 1px solid rgba(253,246,227,.2); border-radius: 999px;
     padding: 7px 14px; font-size: 13px; letter-spacing: .04em; color: rgba(253,246,227,.94); pointer-events: none; }
   .flat-hint b { color: #ffd76a; font-weight: 600; }
-  @media (max-width: 560px) { .flat-hint { display: none; } .flat-label { top: calc(58px + env(safe-area-inset-top, 0px)); } }
+  @media (max-width: 560px) {
+    .flat-hint { display: none; } .flat-label { top: calc(58px + env(safe-area-inset-top, 0px)); }
+    .flat-bar { gap: 4px; padding: 5px 6px; }
+    .flat-bar button { width: 52px; height: 52px; }
+    #flatDots { gap: 3px; padding: 0 1px; }
+    #flatDots i { width: 5px; height: 5px; }
+    #flatDots i.on { width: 12px; }
+    #flatReadBtn { padding: 0 13px 0 10px; font-size: 14px; }
+  }
   @media (orientation: landscape) and (max-height: 540px) and (max-width: 1100px) {
     .flat-wrap { padding-top: calc(40px + env(safe-area-inset-top, 0px)); }
-    .flat-book { width: min(100%, calc((100dvh - 104px) * 1.6)); }
+    .flat-book { width: min(100%, calc((100dvh - 118px) * 1.6)); }
     .flat-bar { margin-top: 6px; padding: 3px 6px; }
-    .flat-bar button { width: 40px; height: 40px; }
+    .flat-bar button { width: 48px; height: 48px; }
+    .flat-bar button svg { width: 23px; height: 23px; }
   }
 
 </style>
 </head>
 <body data-view="shelf">
-<div id="stage" aria-label="立体绘本：拖动翻页"></div>
-<div class="chip" id="hint">拖一拖翻页 · 点一点<b>星星</b>和<b>花花</b></div>
+<div id="stage" aria-label="立体绘本：点右边翻下一页，点左边翻上一页，也可以滑动或拖动翻页"></div>
+<div class="chip" id="hint">点<b>右边</b>翻页 · 点一点<b>星星</b>和<b>花花</b></div>
 <div class="chip" id="pageLabel">封面</div>
 <div id="topBar">
 <button id="backBtn" aria-label="回书柜">
@@ -690,11 +771,11 @@
 
 <!-- 平面翻页版：水彩整页插画 + 拖拽翻页 -->
 <section id="flat" aria-label="平面版绘本">
-  <div class="flat-hint">拖一拖<b>翻页</b> · 点<b>朗读</b>听故事</div>
+  <div class="flat-hint">点<b>右边</b>翻下一页 · <b>左边</b>上一页</div>
   <div class="flat-label" id="flatLabel">封面</div>
   <div class="flat-wrap">
     <div class="flat-stage">
-      <div class="flat-book" id="flatBook" aria-label="平面绘本：拖动翻页"></div>
+      <div class="flat-book" id="flatBook" aria-label="平面绘本：点右边翻下一页，点左边翻上一页，也可以滑动或拖动翻页"></div>
     </div>
     <nav class="flat-bar" aria-label="平面版控制">
       <button id="flatPrev" aria-label="上一页">
@@ -727,6 +808,10 @@
     <span>朗读</span>
   </button>
 </nav>
+
+<!-- 页角卷起提示：点右边下一页 / 左边上一页 -->
+<div class="curlHint" id="curlPrev" aria-hidden="true"><div class="curlPaper"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></div>
+<div class="curlHint" id="curlNext" aria-hidden="true"><div class="curlPaper"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></div>
 
 <div id="rotateTip" role="dialog" aria-label="横屏阅读提示">
   <div class="card">
@@ -3064,7 +3149,7 @@ function buildPopupBook(id) {
   ({ pingan: buildScenesPingan, food: buildScenesFood,
      game: buildScenesGame, tidy: buildScenesTidy })[id](leaves);
   document.getElementById("hint").innerHTML =
-    "拖一拖翻页 · 点一点<b>" + curBook.hintWord + "</b>和<b>花花</b>";
+    "点<b>右边</b>翻页 · 点一点<b>" + curBook.hintWord + "</b>和<b>花花</b>";
   builtBookId = id;
 }
 function setPageInstant(n) {
@@ -3230,6 +3315,8 @@ var dotsEl = document.getElementById("dots");
 var pageLabel = document.getElementById("pageLabel");
 var prevBtn = document.getElementById("prevBtn");
 var nextBtn = document.getElementById("nextBtn");
+var curlPrevEl = document.getElementById("curlPrev");
+var curlNextEl = document.getElementById("curlNext");
 var readBtn = document.getElementById("readBtn");
 var NEXT_SVG = nextBtn.innerHTML;
 var RESTART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4.5V9h4.5"/></svg>';
@@ -3239,6 +3326,7 @@ function updateHUD() {
   for (var i = 0; i < kids.length; i++) kids[i].className = i === target ? "on" : "";
   pageLabel.textContent = target === 0 ? "封面" : target === 9 ? "尾页" : "第 " + target + " 页 · 共 8 页";
   prevBtn.disabled = target <= 0;
+  if (curlPrevEl) curlPrevEl.classList.toggle("off", target <= 0);
   nextBtn.innerHTML = target >= MAXP ? RESTART_SVG : NEXT_SVG;
   nextBtn.setAttribute("aria-label", target >= MAXP ? "再读一遍" : "下一页");
   nextBtn.disabled = false;
@@ -3252,8 +3340,20 @@ function goTo(n) {
   ensureAudio(); flipSound();
   updateHUD();
 }
-prevBtn.addEventListener("click", function () { goTo(target - 1); });
-nextBtn.addEventListener("click", function () { goTo(target >= MAXP ? 0 : target + 1); });
+/* 翻页三件套：点按 / 轻扫 / 箭头共用。尾页再往后 = 回到封面再读一遍 */
+function turnNext() { goTo(target >= MAXP ? 0 : target + 1); }
+function turnPrev() { if (target > 0) goTo(target - 1); }
+/* 点按热区：右 42% 下一页、左 42% 上一页，中间留给星星和花花 */
+function tapZone(clientX) {
+  var r = clientX / window.innerWidth;
+  return r > 0.58 ? 1 : r < 0.42 ? -1 : 0;
+}
+function pressCurl(zone, on) {
+  var el = zone > 0 ? curlNextEl : zone < 0 ? curlPrevEl : null;
+  if (el) el.classList.toggle("press", !!on);
+}
+prevBtn.addEventListener("click", turnPrev);
+nextBtn.addEventListener("click", turnNext);
 
 /* ================= 朗读（预录音频，逐页对应；立体/平面共用同一播放器） ================= */
 // 下标与页码一致：0 封面，1-8 正文，9 尾页；音频地址取当前书 curBook.audio
@@ -3459,7 +3559,8 @@ loadNarration(0); // 预载封面朗读，点下去立刻出声
 var raycaster = new THREE.Raycaster();
 var lampOn = true;
 var clockT = 0;
-function handleTap(clientX, clientY) {
+/* 先看有没有点中互动元素（星星/花花/玥玥…）：点中了只互动，绝不翻页 */
+function findInteractive(clientX, clientY) {
   var ndc = new THREE.Vector2(
     (clientX / window.innerWidth) * 2 - 1,
     -(clientY / window.innerHeight) * 2 + 1
@@ -3469,7 +3570,15 @@ function handleTap(clientX, clientY) {
   for (var i = 0; i < hits.length; i++) {
     var piece = hits[i].object.userData.piece;
     if (!piece || piece.e < 0.6 || !piece.group.visible) continue;
-    var action = hits[i].object.userData.action;
+    return hits[i];
+  }
+  return null;
+}
+function handleTap(clientX, clientY) {
+  var hit = findInteractive(clientX, clientY);
+  if (hit) {
+    var piece = hit.object.userData.piece;
+    var action = hit.object.userData.action;
     piece.bounceAt = clockT;
     var wp = new THREE.Vector3();
     piece.group.getWorldPosition(wp);
@@ -3482,58 +3591,84 @@ function handleTap(clientX, clientY) {
       burst(wp, 0xffd76a, 12);
     }
     else if (action === "star") {
-      chime(); burst(hits[i].point, 0xffd76a, 42);
-      starLight.position.copy(hits[i].point); starLight.position.y += 0.25;
+      chime(); burst(hit.point, 0xffd76a, 42);
+      starLight.position.copy(hit.point); starLight.position.y += 0.25;
       starLight.intensity = 13;
     }
     else if (action === "lamp") {
       lampOn = !lampOn; popSound();
       if (lampPiece) lampPiece.inner.children[0].userData.shade.material.emissiveIntensity = lampOn ? 0.55 : 0.03;
-      burst(hits[i].point, 0xffb45e, 16);
+      burst(hit.point, 0xffb45e, 16);
     }
-    else if (action === "drawing" || action === "heart") { giggle(); burst(hits[i].point, 0xe4576b, 26); }
-    else if (action === "yummy") { giggle(); burst(hits[i].point, 0xffb3d9, 24); }
-    else if (action === "splash") { popSound(); burst(hits[i].point, 0x8ad6ff, 26); }
-    else if (action === "sparkle") { chime(); burst(hits[i].point, 0xffd76a, 30); }
-    else if (action === "yarn") { popSound(); meow(); burst(hits[i].point, 0xff8a7a, 16); }
-    else { popSound(); burst(hits[i].point, 0xffe9a8, 18); }
-    return;
+    else if (action === "drawing" || action === "heart") { giggle(); burst(hit.point, 0xe4576b, 26); }
+    else if (action === "yummy") { giggle(); burst(hit.point, 0xffb3d9, 24); }
+    else if (action === "splash") { popSound(); burst(hit.point, 0x8ad6ff, 26); }
+    else if (action === "sparkle") { chime(); burst(hit.point, 0xffd76a, 30); }
+    else if (action === "yarn") { popSound(); meow(); burst(hit.point, 0xff8a7a, 16); }
+    else { popSound(); burst(hit.point, 0xffe9a8, 18); }
+    return true; // 点中互动元素：不翻页
   }
+  return false;
 }
 var drag = null;
 stage.addEventListener("pointerdown", function (e) {
   if (viewMode !== "book") return;
   ensureAudio();
-  drag = { x: e.clientX, y: e.clientY, startP: p, moved: false, id: e.pointerId };
-  stage.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, t: performance.now(), startP: p, moved: false, id: e.pointerId };
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  /* 按到左右热区，页角先掀起来给反馈；按在互动元素上不掀 */
+  if (!findInteractive(e.clientX, e.clientY)) pressCurl(tapZone(e.clientX), true);
 });
 stage.addEventListener("pointermove", function (e) {
   parallax.tx = (e.clientX / window.innerWidth - 0.5) * 0.1;
   parallax.ty = (e.clientY / window.innerHeight - 0.5) * 0.05;
+  if (!drag && e.pointerType === "mouse" && viewMode === "book") {
+    var zone = tapZone(e.clientX);
+    if (curlNextEl) curlNextEl.classList.toggle("hover", zone > 0);
+    if (curlPrevEl) curlPrevEl.classList.toggle("hover", zone < 0);
+  }
   if (!drag || e.pointerId !== drag.id) return;
   var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.moved && Math.hypot(dx, dy) > 10) { drag.moved = true; stage.classList.add("dragging"); }
+  if (!drag.moved && Math.hypot(dx, dy) > 9) { drag.moved = true; stage.classList.add("dragging"); }
   if (drag.moved) {
     tween = null;
     var base = Math.round(drag.startP);
+    /* 纸更跟手：拖过约 1/3 屏宽就翻完整页，不用拖满 */
     p = Math.max(Math.max(0, base - 1),
-        Math.min(Math.min(MAXP, base + 1), drag.startP - dx / (window.innerWidth * 0.52)));
+        Math.min(Math.min(MAXP, base + 1), drag.startP - dx / (window.innerWidth * 0.34)));
   }
 });
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   stage.classList.remove("dragging");
-  if (!drag.moved) {
-    handleTap(e.clientX, e.clientY);
-  } else {
-    var base = Math.round(drag.startP), delta = p - drag.startP;
-    goTo(base + (delta > 0.15 ? 1 : delta < -0.15 ? -1 : 0));
-  }
+  pressCurl(1, false); pressCurl(-1, false);
+  var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  var dt = performance.now() - drag.t;
+  var base = Math.round(drag.startP), delta = p - drag.startP;
   drag = null;
+  if (Math.hypot(dx, dy) < 16 && dt < 1200) {
+    /* 点按：先给互动元素（星星/花花），没点中才按左右热区翻页 */
+    if (handleTap(e.clientX, e.clientY)) { if (Math.abs(p - base) > 0.001) goTo(base); return; }
+    var zone = tapZone(e.clientX);
+    if (zone > 0) turnNext();
+    else if (zone < 0 && target > 0) turnPrev();
+    else if (Math.abs(p - base) > 0.001) goTo(base);
+  } else if (Math.abs(dx) >= 28 && dt <= 420 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    /* 轻扫：短距离快速一划就翻，不必拖满 */
+    if (dx < 0) turnNext();
+    else if (target > 0) turnPrev();
+    else goTo(base);
+  } else {
+    /* 拖拽：翻过约 1/4 页自动吸附完成，没过就弹回去 */
+    goTo(base + (delta > 0.25 ? 1 : delta < -0.25 ? -1 : 0));
+  }
 }
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", function (e) {
-  if (drag && e.pointerId === drag.id) { goTo(Math.round(p)); drag = null; stage.classList.remove("dragging"); }
+  if (drag && e.pointerId === drag.id) {
+    goTo(Math.round(p)); drag = null; stage.classList.remove("dragging");
+    pressCurl(1, false); pressCurl(-1, false);
+  }
 });
 var wheelAcc = 0, wheelLock = 0;
 window.addEventListener("wheel", function (e) {
@@ -3931,6 +4066,10 @@ var leaves = [];
 var cur = 0;
 var anim = null;
 var drag = null;
+var queuedTurn = 0; /* 翻页动画中连点：先记下，动画一完立刻接着翻 */
+var stageEl = bookEl.parentElement; /* 热区扩到书外桌面：点书外左右也能翻 */
+var flatCurlPrev = null, flatCurlNext = null;
+var CURL_HTML = '<div class="curlPaper"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>';
 
 /* 左页（文字）：0 书名页，1-8 正文拼音+英文，9 尾页 */
 function leftHTML(i) {
@@ -3987,6 +4126,17 @@ function buildLeaves() {
   bookEl.appendChild(spine);
   leaves = [];
   for (var i = 0; i < TOTAL; i++) leaves.push(makeLeaf(i));
+  /* 页角卷起提示长在书页角上（与立体版一致） */
+  flatCurlPrev = document.createElement("div");
+  flatCurlPrev.className = "flat-curl prev";
+  flatCurlPrev.setAttribute("aria-hidden", "true");
+  flatCurlPrev.innerHTML = CURL_HTML;
+  flatCurlNext = document.createElement("div");
+  flatCurlNext.className = "flat-curl next";
+  flatCurlNext.setAttribute("aria-hidden", "true");
+  flatCurlNext.innerHTML = CURL_HTML;
+  bookEl.appendChild(flatCurlPrev);
+  bookEl.appendChild(flatCurlNext);
 }
 for (var d = 0; d < TOTAL; d++) dotsEl.appendChild(document.createElement("i"));
 
@@ -4009,6 +4159,7 @@ function updateUI() {
   for (var i = 0; i < kids.length; i++) kids[i].className = i === cur ? "on" : "";
   labelEl.textContent = cur === 0 ? "封面 · 平面版" : cur === 9 ? "尾页 · 平面版" : "第 " + cur + " 页 · 共 8 页";
   prevBtn.disabled = cur <= 0;
+  if (flatCurlPrev) flatCurlPrev.classList.toggle("off", cur <= 0);
   nextBtn.innerHTML = cur >= TOTAL - 1 ? RESTART_SVG : NEXT_SVG;
   nextBtn.setAttribute("aria-label", cur >= TOTAL - 1 ? "再读一遍" : "下一页");
 }
@@ -4049,6 +4200,7 @@ function stepAnim(now) {
   if (t < 1) { requestAnimationFrame(stepAnim); return; }
   var done = anim.done; anim = null;
   if (done) done();
+  if (queuedTurn) { var q = queuedTurn; queuedTurn = 0; if (q > 0) goNext(); else goPrev(); }
 }
 function goNext() {
   if (anim || drag) return;
@@ -4080,17 +4232,34 @@ window.addEventListener("keydown", function (e) {
   else if (e.key === "ArrowLeft") { e.preventDefault(); goPrev(); }
 });
 
-/* 拖拽 / 滑动翻页：手指拖到哪，纸弯到哪 */
-bookEl.addEventListener("pointerdown", function (e) {
-  if (anim) return;
-  drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dir: 0, leaf: null, moved: false };
-  try { bookEl.setPointerCapture(e.pointerId); } catch (err) {}
+/* 翻页三件套（与立体版一致）：点左右热区 / 轻扫 / 拖拽，手指拖到哪纸弯到哪 */
+/* 点按热区按书的位置算：书右 42% 下一页、左 42% 上一页，中间书脊不翻；
+   点到书外桌面也算（左边桌面=上一页，右边桌面=下一页） */
+function tapZone(clientX) {
+  var r = bookEl.getBoundingClientRect();
+  var rel = (clientX - r.left) / (r.width || 1);
+  return rel > 0.58 ? 1 : rel < 0.42 ? -1 : 0;
+}
+function pressCurl(zone, on) {
+  var el = zone > 0 ? flatCurlNext : zone < 0 ? flatCurlPrev : null;
+  if (el) el.classList.toggle("press", !!on);
+}
+stageEl.addEventListener("pointerdown", function (e) {
+  drag = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, dir: 0, leaf: null, moved: false };
+  try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
+  pressCurl(tapZone(e.clientX), true); /* 页角先掀起来给反馈，松手就翻 */
 });
-bookEl.addEventListener("pointermove", function (e) {
+stageEl.addEventListener("pointermove", function (e) {
+  if (!drag && e.pointerType === "mouse") {
+    var zone = tapZone(e.clientX);
+    if (flatCurlNext) flatCurlNext.classList.toggle("hover", zone > 0);
+    if (flatCurlPrev) flatCurlPrev.classList.toggle("hover", zone < 0);
+  }
   if (!drag || e.pointerId !== drag.id) return;
   var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) > 9) {
-    if (Math.abs(dx) < Math.abs(dy) * 0.7) { drag = null; return; }
+    if (Math.abs(dx) < Math.abs(dy) * 0.7) { drag = null; pressCurl(1, false); pressCurl(-1, false); return; }
+    if (anim) { drag.moved = true; return; } /* 动画中只记手势，不抢正在翻的纸 */
     drag.moved = true;
     bookEl.classList.add("dragging");
     if (dx < 0 && cur < TOTAL - 1) { drag.dir = 1; drag.leaf = leaves[cur]; setBase(cur, cur + 1); }
@@ -4099,32 +4268,63 @@ bookEl.addEventListener("pointermove", function (e) {
       drag.leaf.el.style.visibility = "visible";
       drag.leaf.el.style.zIndex = 10;
       setAngle(drag.leaf, -180);
-    } else { drag = null; bookEl.classList.remove("dragging"); return; }
+    } else {
+      /* 封面往右拖 / 尾页往左拖：没有纸可掀，但保留手势，松手按轻扫处理（尾页回封面） */
+      drag.dir = dx < 0 ? 1 : -1; drag.leaf = null;
+    }
   }
   if (!drag.moved || !drag.leaf) return;
   var w = bookEl.clientWidth || 320;
-  var ratio = Math.max(-1, Math.min(1, dx / (w * 0.85)));
+  /* 纸更跟手：拖过约 0.62 倍书宽就翻完整页，不用拖满 */
+  var ratio = Math.max(-1, Math.min(1, dx / (w * 0.62)));
   if (drag.dir === 1) setAngle(drag.leaf, Math.max(-180, Math.min(0, ratio * 180)));
   else setAngle(drag.leaf, Math.max(-180, Math.min(0, -180 + ratio * 180)));
 });
+function completeTurn(d) {
+  var b = bridge(); if (b) b.pageSound();
+  if (d.dir === 1) animateLeaf(d.leaf, -180, function () { cur++; layoutLeaves(); onPageChanged(); });
+  else animateLeaf(d.leaf, 0, function () { cur--; layoutLeaves(); onPageChanged(); });
+}
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   bookEl.classList.remove("dragging");
+  pressCurl(1, false); pressCurl(-1, false);
   var d = drag; drag = null;
-  if (!d.moved || !d.leaf) return;
-  var b = bridge(); if (b) b.pageSound();
+  var dx = e.clientX - d.x, dy = e.clientY - d.y;
+  var dt = performance.now() - d.t;
+  if (Math.hypot(dx, dy) < 16 && dt < 1200) {
+    /* 点按：左右热区翻页，中间不翻。先把微动的纸放平再翻 */
+    if (d.leaf) { setAngle(d.leaf, d.dir === 1 ? 0 : -180); layoutLeaves(); }
+    var zone = tapZone(e.clientX);
+    if (anim) { if (zone) queuedTurn = zone; }
+    else if (zone > 0) goNext();
+    else if (zone < 0) goPrev();
+    return;
+  }
+  var swipe = Math.abs(dx) >= 28 && dt <= 420 && Math.abs(dx) > Math.abs(dy) * 1.3;
+  if (!d.leaf) {
+    /* 没纸可掀的轻扫：尾页左划回封面，封面右划不动；动画中排队 */
+    if (swipe) {
+      if (anim) queuedTurn = dx < 0 ? 1 : -1;
+      else if (dx < 0) goNext();
+    }
+    return;
+  }
+  if (swipe) { completeTurn(d); return; } /* 轻扫：短距离快速一划就翻 */
+  /* 拖拽：翻过约 1/4 页（45°）自动吸附完成，没过就弹回去 */
   if (d.dir === 1) {
-    if (d.leaf.angle < -52) animateLeaf(d.leaf, -180, function () { cur++; layoutLeaves(); onPageChanged(); });
+    if (d.leaf.angle < -45) completeTurn(d);
     else animateLeaf(d.leaf, 0, function () { layoutLeaves(); });
   } else {
-    if (d.leaf.angle > -128) animateLeaf(d.leaf, 0, function () { cur--; layoutLeaves(); onPageChanged(); });
+    if (d.leaf.angle > -135) completeTurn(d);
     else animateLeaf(d.leaf, -180, function () { layoutLeaves(); });
   }
 }
-bookEl.addEventListener("pointerup", endDrag);
-bookEl.addEventListener("pointercancel", function (e) {
+stageEl.addEventListener("pointerup", endDrag);
+stageEl.addEventListener("pointercancel", function (e) {
   if (!drag || e.pointerId !== drag.id) return;
   bookEl.classList.remove("dragging");
+  pressCurl(1, false); pressCurl(-1, false);
   var d = drag; drag = null;
   if (d.leaf) animateLeaf(d.leaf, d.dir === 1 ? 0 : -180, function () { layoutLeaves(); });
   else layoutLeaves();
@@ -4133,7 +4333,7 @@ bookEl.addEventListener("pointercancel", function (e) {
 function openFlat(id, page, keepAudio) {
   book = FLAT_BOOKS[id] || FLAT_BOOKS.pingan;
   cur = Math.max(0, Math.min(TOTAL - 1, page || 0));
-  anim = null; drag = null;
+  anim = null; drag = null; queuedTurn = 0;
   buildLeaves();
   layoutLeaves();
   if (keepAudio) {
