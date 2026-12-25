@@ -536,6 +536,15 @@
     display: flex; font-size: 15px; letter-spacing: .06em; background: rgba(201,58,58,.9); }
   #flatReadBtn:hover { background: rgba(219,72,72,.95); }
   #flatReadBtn svg { width: 20px; height: 20px; }
+  /* 当页音频加载中：按钮里转个小圈 + 文字「加载中」，别让孩子以为没声 */
+  #flatReadBtn.loading::before {
+    content: ""; width: 17px; height: 17px; flex: none; border-radius: 50%;
+    border: 2.5px solid rgba(253,246,227,.35); border-top-color: #ffd76a;
+    animation: readSpin .8s linear infinite;
+  }
+  #flatReadBtn.loading svg { display: none; }
+  @keyframes readSpin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #flatReadBtn.loading::before { animation: none; } }
   .flat-label { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px;
     background: rgba(61,44,34,.55); border: 1px solid rgba(253,246,227,.2); border-radius: 999px;
     padding: 7px 14px; font-size: 13px; letter-spacing: .04em; color: rgba(253,246,227,.94);
@@ -755,44 +764,156 @@ var narrationRetried = false;
 var retryInFlight = false;
 var ttsActive = false; // 预录音频不可用时的合成语音兜底
 var playWatchdog = null;
-/* 预载缓存：音频是 assets/ 外部文件，提前把当前页+下一页拉进浏览器缓存，
-   点朗读时直接命中缓存立即出声，不等网络、不解码大文件。
-   保留 Audio 引用防止被回收导致预载中断；最多留 4 段。 */
-var warmCache = {};
-var warmOrder = [];
-function warmAudio(src) {
-  if (!src || warmCache[src]) return;
-  var a = new Audio();
-  a.preload = "auto";
-  a.src = src;
-  try { a.load(); } catch (e) {}
-  warmCache[src] = a;
-  warmOrder.push(src);
-  while (warmOrder.length > 4) {
-    var old = warmOrder.shift();
-    if (old === loadedSrc) { warmOrder.push(old); break; }
-    if (warmCache[old]) { try { warmCache[old].removeAttribute("src"); } catch (e) {} delete warmCache[old]; }
+/* ===== 音频顺序预载队列 =====
+   策略：当页优先——进书/翻页先播当页（缓存命中秒播，未命中直连流式播，
+   并掐掉正在跑的后台预载，把带宽全给当页）；当页缓冲够了（或播完/暂停）后，
+   后台按页序一页接一页顺序预载后续页（单连接、fetch 低优先级，不并发抢带宽），
+   下好的存成 Blob 缓存，翻过去直接命中本地秒播，不再等网络。
+   切语言/换书时队列按新书新语言重排（正在下的那页若还用得上就留着，不浪费），
+   回书柜取消队列。单页预载失败重试一次，仍失败就跳过，绝不阻塞播放。 */
+var blobCache = {};   // 原始地址 -> Blob objectURL
+var blobOrder = [];
+var preloadQueue = []; // [{src, tries}] 待预载，队首先下
+var fetching = null;   // 正在预载的那一页（同时最多一个）
+var loadedKey = "";    // 主播放器当前页的原始地址
+var playToken = 0;     // 每次播放/停止递增，作废过期的等待回调
+var pendingPlay = false; // 当页正在等预载下载完再播
+var pendingTimer = null;
+function cacheBlob(src, url) {
+  if (blobCache[src]) { try { URL.revokeObjectURL(blobCache[src]); } catch (e) {} }
+  else blobOrder.push(src);
+  blobCache[src] = url;
+  while (blobOrder.length > 30) { // 最多留 30 段（约 3 本书中英），旧的释放
+    var old = blobOrder[0];
+    if (old === loadedKey || (fetching && fetching.src === old)) break;
+    blobOrder.shift();
+    try { URL.revokeObjectURL(blobCache[old]); } catch (e) {}
+    delete blobCache[old];
   }
 }
-function preloadAround(n) {
-  /* 只预载下一页（当前语言旁白）：当前页由主播放器载入，翻过去立刻出声，又不抢首屏带宽 */
-  if (n + 1 <= 9) warmAudio(audioSrc(n + 1));
+/* 预载顺序：从当前页往后读的方向优先（下一页最先），读过的页排最后（翻回去也秒播） */
+function queueSrcs(bookId, fromPage, includeFrom) {
+  var pages = [], i;
+  if (includeFrom) pages.push(fromPage);
+  for (i = fromPage + 1; i <= 9; i++) pages.push(i);
+  for (i = fromPage - 1; i >= 0; i--) pages.push(i);
+  var out = [];
+  pages.forEach(function (n) {
+    var src = audioSrcFor(bookId || currentBookId || "pingan", n);
+    if (src && !blobCache[src] && out.indexOf(src) < 0) out.push(src);
+  });
+  return out;
+}
+function cancelFetch(f) {
+  f.cancelled = true;
+  if (fetching === f) fetching = null;
+  if (f.controller) { try { f.controller.abort(); } catch (e) {} }
+}
+function cancelPreloadQueue() {
+  preloadQueue = [];
+  if (fetching) cancelFetch(fetching);
+}
+/* 按新位置重排队列：正在下的那页若在新队列里（或正是等着播的当页）就让它下完 */
+function rebuildPreloadQueue(bookId, fromPage, includeFrom) {
+  var wanted = queueSrcs(bookId, fromPage, includeFrom);
+  if (fetching) {
+    var idx = wanted.indexOf(fetching.src);
+    if (idx >= 0) wanted.splice(idx, 1);
+    else if (!(pendingPlay && fetching.src === loadedKey)) cancelFetch(fetching);
+  }
+  var oldTries = {};
+  preloadQueue.forEach(function (it) { oldTries[it.src] = it.tries; });
+  preloadQueue = wanted.map(function (src) { return { src: src, tries: oldTries[src] || 0 }; });
+  pumpPreload();
+}
+/* 当页还没缓冲够时不启动后台预载，免得和当页抢带宽；
+   progress/canplaythrough/ended/停止时再 pump 检查 */
+function currentBufferedEnough() {
+  if (ttsActive || narrationPage < 0 || pendingPlay) return true;
+  if (blobCache[loadedKey]) return true;
+  if (narration.readyState >= 4) return true;
+  try {
+    var dur = narration.duration;
+    if (dur && isFinite(dur) && narration.buffered.length) {
+      return narration.buffered.end(narration.buffered.length - 1) >=
+        Math.min(dur, narration.currentTime + 6);
+    }
+  } catch (e) {}
+  return false;
+}
+function pumpPreload() {
+  if (fetching || !preloadQueue.length) return;
+  if (!window.fetch || !window.URL || !URL.createObjectURL) { preloadQueue = []; return; }
+  if (!currentBufferedEnough()) return;
+  var item = preloadQueue.shift();
+  var controller = window.AbortController ? new AbortController() : null;
+  var f = { src: item.src, tries: item.tries, controller: controller,
+            cancelled: false, startedAt: Date.now(), promise: null };
+  fetching = f;
+  var timer = setTimeout(function () { // 单页 20 秒下不完就放弃，别堵住整个队列
+    if (controller) { try { controller.abort(); } catch (e) {} }
+  }, 20000);
+  var opts = { priority: "low" };
+  if (controller) opts.signal = controller.signal;
+  f.promise = fetch(item.src, opts).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.blob();
+  }).then(function (blob) {
+    var url = URL.createObjectURL(blob);
+    cacheBlob(item.src, url);
+    return url;
+  }).catch(function () {
+    if (f.cancelled) return null; // 被重排/取消掐掉的，不算失败、不重试
+    if (f.tries < 1) { // 失败重试一次：快失败立刻重试，慢失败排到队尾不堵后面的页
+      var retry = { src: item.src, tries: f.tries + 1 };
+      if (Date.now() - f.startedAt < 4000) preloadQueue.unshift(retry);
+      else preloadQueue.push(retry);
+    }
+    return null;
+  }).then(function (url) {
+    clearTimeout(timer);
+    if (fetching === f) fetching = null;
+    pumpPreload(); // 一页下完，接着下一页，始终单连接顺序执行
+    return url;
+  });
+}
+/* 书柜按下封面：只先下封面朗读这一页，进书时多半已命中缓存；
+   没点开不继续下整本，不浪费流量 */
+function primeCover(bookId) {
+  var src = audioSrcFor(bookId, 0);
+  if (!src || blobCache[src]) return;
+  if (fetching && fetching.src === src) return;
+  if (fetching) cancelFetch(fetching);
+  preloadQueue = [{ src: src, tries: 0 }];
+  pumpPreload();
 }
 function setReadUI(playing, loading) {
   if (window.__syncReadBtn) window.__syncReadBtn(playing, loading);
 }
-function loadNarration(n, src) {
-  var s = src || audioSrc(n);
-  if (loadedSrc !== s) {
-    loadedPage = n;
-    loadedSrc = s;
-    narration.src = s;
-    // 部分安卓 WebView 只设 src 不真正拉取，显式 load() 保证预载
-    try { narration.load(); } catch (e) {}
+/* 只预载不出声（自动朗读关着翻页时）：当页排队首顺序下，不直连抢带宽 */
+function loadNarration(n) {
+  var orig = audioSrc(n);
+  if (narrationPage === n && loadedKey === orig) {
+    rebuildPreloadQueue(currentBookId, n, false);
+    return;
   }
-  if (s === audioSrc(n)) preloadAround(n); // 进书/翻页即预载下一页，翻过去点朗读不用等
+  loadedPage = n;
+  loadedKey = orig;
+  if (blobCache[orig]) {
+    if (loadedSrc !== blobCache[orig]) {
+      loadedSrc = blobCache[orig];
+      narration.src = loadedSrc;
+      try { narration.load(); } catch (e) {}
+    }
+    rebuildPreloadQueue(currentBookId, n, false);
+  } else {
+    rebuildPreloadQueue(currentBookId, n, true);
+  }
 }
 function stopNarration() {
+  playToken++;
+  pendingPlay = false;
+  if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
   if (playWatchdog) { clearTimeout(playWatchdog); playWatchdog = null; }
   if (ttsActive) {
     ttsActive = false;
@@ -805,6 +926,7 @@ function stopNarration() {
   }
   narrationPage = -1;
   setReadUI(false);
+  pumpPreload(); // 不播了，带宽让给后台顺序预载
 }
 /* 看门狗只兜底、不阻塞：点击后立即 play()，这里仅在长时间没出声时才介入。
    还在正常下载（networkState=2）就再多等一轮，绝不 load() 打断重下——
@@ -823,8 +945,35 @@ function armWatchdog(n, stage) {
     retryNarration();
   }, stage === 0 ? 4000 : 6000);
 }
-function playNarration(n, src) {
+function startPlayback(n, orig, actual) {
+  pendingPlay = false;
+  loadedPage = n;
+  loadedKey = orig;
+  if (loadedSrc !== actual) {
+    loadedSrc = actual;
+    narration.src = actual;
+    // 部分安卓 WebView 只设 src 不真正拉取，显式 load() 保证开始下载
+    try { narration.load(); } catch (e) {}
+  }
+  if (narration.currentTime > 0.05) { try { narration.currentTime = 0; } catch (e) {} }
+  narrationPage = n;
+  narrationRetried = false;
+  retryInFlight = false;
+  setReadUI(true, !blobCache[orig] && narration.readyState < 3);
+  armWatchdog(n, 0);
+  var pr = narration.play(); // 立即播放，不等加载确认；缓存命中时几乎零延迟
+  if (pr && pr.catch) pr.catch(function (err) {
+    if (err && err.name === "AbortError") return; // 被翻页/停止打断，正常现象
+    retryNarration();
+  });
+  /* 播放同时后台顺序预载后续页；当页还没缓冲够时 pump 会先等着，不抢当页带宽 */
+  rebuildPreloadQueue(currentBookId, n, false);
+}
+function playNarration(n) {
   // 只取消上一轮的兜底状态，不 pause+seek 主播放器，避免无谓重新缓冲
+  playToken++;
+  var token = playToken;
+  if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
   if (playWatchdog) { clearTimeout(playWatchdog); playWatchdog = null; }
   if (ttsActive) {
     ttsActive = false;
@@ -832,18 +981,33 @@ function playNarration(n, src) {
   }
   narration.muted = false;
   narration.volume = 1;
-  loadNarration(n, src);
-  if (narration.currentTime > 0.05) { try { narration.currentTime = 0; } catch (e) {} }
-  narrationPage = n;
-  narrationRetried = false;
-  retryInFlight = false;
-  setReadUI(true, narration.readyState < 3);
-  armWatchdog(n, 0);
-  var pr = narration.play(); // 立即播放，不等加载确认；预载命中缓存时几乎零延迟
-  if (pr && pr.catch) pr.catch(function (err) {
-    if (err && err.name === "AbortError") return; // 被翻页/停止打断，正常现象
-    retryNarration();
-  });
+  var orig = audioSrc(n);
+  if (blobCache[orig]) { startPlayback(n, orig, blobCache[orig]); return true; }
+  if (fetching && fetching.src === orig) {
+    /* 当页正被顺序队列下载中（多半是按下封面时抢先下的）：等它下完直接播本地文件，
+       不再另开一条连接重复下同一页；等太久（3 秒）就掐掉预载改直连流式播 */
+    pendingPlay = true;
+    narrationPage = n;
+    loadedPage = n;
+    loadedKey = orig;
+    try { narration.pause(); } catch (e) {} // 先停上一页，别串音
+    setReadUI(true, true);
+    var f = fetching;
+    pendingTimer = setTimeout(function () {
+      if (token !== playToken) return;
+      cancelFetch(f);
+      startPlayback(n, orig, orig);
+    }, 3000);
+    f.promise.then(function (url) {
+      if (token !== playToken) return;
+      if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+      startPlayback(n, orig, url || orig); // 预载失败就直连，队列里那份重试会被重排清掉
+    });
+    return true;
+  }
+  /* 当页未缓存：掐掉后台预载（它会按新顺序重新排队），带宽全给当页直连播放 */
+  if (fetching) cancelFetch(fetching);
+  startPlayback(n, orig, orig);
   return true;
 }
 function pageSpeakText(n) {
@@ -886,6 +1050,11 @@ function retryNarration() {
   narrationRetried = true;
   retryInFlight = true;
   setReadUI(true, true);
+  if (blobCache[loadedKey] && loadedSrc !== blobCache[loadedKey]) {
+    loadedSrc = blobCache[loadedKey];
+    narration.src = loadedSrc;
+    try { narration.load(); } catch (e) {}
+  }
   // 只有真出错/无源时才重新 load()；还在下载就别打断，接着等它下完直接播
   if (narration.error || narration.networkState === 3) {
     try { narration.load(); } catch (e) {}
@@ -902,18 +1071,24 @@ narration.addEventListener("playing", function () {
   retryInFlight = false;
   if (playWatchdog) { clearTimeout(playWatchdog); playWatchdog = null; }
   if (narrationPage >= 0) setReadUI(true, false);
+  pumpPreload();
 });
+/* 当页缓冲进度：够播一阵子了就放行后台顺序预载 */
+narration.addEventListener("progress", pumpPreload);
+narration.addEventListener("canplaythrough", pumpPreload);
 narration.addEventListener("waiting", function () {
   if (narrationPage >= 0) setReadUI(true, true);
 });
 narration.addEventListener("ended", function () {
   narrationPage = -1;
   setReadUI(false);
+  pumpPreload(); // 本页播完，后台接着顺序预载
 });
 narration.addEventListener("error", function () {
   if (narrationPage >= 0) { if (!retryInFlight) retryNarration(); return; }
   loadedPage = -1;
   loadedSrc = "";
+  loadedKey = "";
   setReadUI(false);
 });
 
@@ -938,6 +1113,7 @@ function enterBookView() {
 function exitBookView() {
   viewMode = "shelf";
   document.body.dataset.view = "shelf";
+  cancelPreloadQueue(); // 回书柜：停掉后台预载，不在书柜偷偷下音频
   stopNarration();
   rotateTip.classList.remove("show");
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
@@ -1031,7 +1207,7 @@ BOOKS.forEach(function (book) {
     btn.addEventListener("click", function () { openBook(book); });
     // 手指按下就提前拉封面朗读，进书自动读不用等；书柜静止时不预载任何音频/内页图
     btn.addEventListener("pointerdown", function () {
-      warmAudio(audioSrcFor(book.id, 0));
+      primeCover(book.id);
     });
     (readyCount++ < 4 ? rowEl : row2El).appendChild(btn);
   } else {
@@ -1105,6 +1281,7 @@ function hydrateImgs() {
     var pg = parseInt(imgs[k].getAttribute("data-page"), 10);
     if (pg >= cur - 1 && pg <= cur + 1) {
       var im = imgs[k];
+      try { im.fetchPriority = pg === cur ? "high" : "low"; } catch (e) {}
       im.onload = function () { this.classList.add("loaded"); };
       im.src = im.getAttribute("data-src");
       im.removeAttribute("data-src");
@@ -1184,7 +1361,9 @@ function updateUI() {
 /* 朗读按钮：播放中=停止（同时关自动朗读）；关着=继续（恢复自动并读当前页） */
 window.__syncReadBtn = function (playing, loading) {
   readLabel.textContent = loading ? "加载中" : playing ? "停止" : autoRead ? "朗读" : "继续";
-  readBtn.setAttribute("aria-label", playing ? "停止自动朗读" : "继续自动朗读");
+  readBtn.classList.toggle("loading", !!loading);
+  readBtn.setAttribute("aria-busy", loading ? "true" : "false");
+  readBtn.setAttribute("aria-label", loading ? "朗读加载中，点按停止" : playing ? "停止自动朗读" : "继续自动朗读");
 };
 function onPageChanged() {
   if (autoRead) {
@@ -1213,7 +1392,9 @@ function setNarrLang(lang) {
   if (document.body.dataset.view === "flat") {
     ensureAudio();
     autoRead = true;
-    playNarration(cur); /* 立即用新语言旁白重读当前页 */
+    playNarration(cur); /* 立即用新语言旁白重读当前页，预载队列随之按新语言重排 */
+  } else {
+    cancelPreloadQueue();
   }
 }
 langZhBtn.addEventListener("click", function () { setNarrLang("zh"); });
@@ -1222,14 +1403,14 @@ syncLangUI();
 
 readBtn.addEventListener("click", function () {
   ensureAudio();
-  if (narrationPage >= 0 && (ttsActive || !narration.paused)) {
+  if (narrationPage >= 0 && (ttsActive || pendingPlay || !narration.paused)) {
     autoRead = false;
     stopNarration();
   } else {
     autoRead = true;
     playNarration(cur);
   }
-  window.__syncReadBtn(narrationPage >= 0 && (ttsActive || !narration.paused), false);
+  window.__syncReadBtn(narrationPage >= 0 && (ttsActive || pendingPlay || !narration.paused), pendingPlay);
 });
 
 function animateLeaf(leaf, to, done) {
