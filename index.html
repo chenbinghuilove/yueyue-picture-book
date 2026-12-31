@@ -13,42 +13,6 @@
     background: #101d24; color: #fdf6e3; user-select: none; -webkit-user-select: none;
   }
   #stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
-  .sep { width: 1px; height: 26px; background: rgba(253,246,227,.2); flex: none; }
-  .flat-curl .curlPaper {
-    position: absolute; right: 0; bottom: 0; width: 100%; height: 100%;
-    clip-path: polygon(100% 0, 0 100%, 100% 100%);
-    background: linear-gradient(315deg, #b98d4f 0%, #e9d3a1 34%, #fdf6e3 62%, rgba(253,246,227,.25) 100%);
-    filter: drop-shadow(-4px -4px 7px rgba(0,0,0,.4));
-    transform-origin: 100% 100%;
-    animation: curlTease 3.6s ease-in-out infinite;
-  }
-  .flat-curl svg {
-    position: absolute; right: 5px; bottom: 5px; width: 24px; height: 24px;
-    color: #7a4a12; animation: curlTease 3.6s ease-in-out infinite;
-    transform-origin: 100% 100%;
-  }
-  @keyframes curlTease {
-    0%, 62%, 100% { transform: scale(.8); opacity: .72; }
-    76% { transform: scale(1.04); opacity: 1; }
-    88% { transform: scale(.9); opacity: .88; }
-  }
-  .flat-curl.hover .curlPaper, .flat-curl.hover svg { animation: none; transform: scale(1.08); opacity: 1; }
-  .flat-curl.press .curlPaper, .flat-curl.press svg {
-    animation: none; transform: scale(1.32); opacity: 1;
-    transition: transform .12s ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .flat-curl .curlPaper, .flat-curl svg { animation: none; transform: scale(.92); opacity: .9; }
-  }
-  /* 页角长在书页自己的角上 */
-  .flat-curl {
-    position: absolute; z-index: 20; width: 7.5cqw; height: 7.5cqw;
-    min-width: 40px; min-height: 40px; max-width: 72px; max-height: 72px;
-    pointer-events: none; transition: opacity .35s;
-  }
-  .flat-curl.next { right: 0; bottom: 0; }
-  .flat-curl.prev { left: 0; bottom: 0; transform: scaleX(-1); }
-  .flat-curl.off { opacity: 0; }
   #err {
     position: fixed; z-index: 30; left: 12px; right: 12px; top: 56px; display: none;
     background: rgba(120, 26, 26, .94); color: #fff; border-radius: 12px; padding: 12px 16px;
@@ -405,7 +369,7 @@
   /* 张开的书：左右跨页，左页文字、右页整幅插画，中间书脊 */
   .flat-book {
     position: relative; container-type: inline-size;
-    width: min(100%, 1060px, calc((100dvh - 182px) * 1.6));
+    width: min(100%, 1060px, calc((100dvh - 104px) * 1.6));
     aspect-ratio: 1.6; touch-action: none; cursor: grab;
   }
   .flat-book.dragging { cursor: grabbing; }
@@ -510,43 +474,14 @@
   .flat-author { margin-top: 20px; margin-top: 3.4cqw; color: #5d4630;
     font-size: 15px; font-size: 3cqw; letter-spacing: .3em; text-indent: .3em;
     font-family: "STKaiti","KaiTi","楷体","PingFang SC",serif; }
-  /* 阅读控件 */
-  .flat-bar {
-    flex: none; margin-top: 10px; display: flex; align-items: center; gap: 6px;
-    background: rgba(61,44,34,.78); border: 1px solid rgba(253,246,227,.2);
-    border-radius: 999px; padding: 6px 8px; box-shadow: 0 10px 30px rgba(61,38,10,.4);
-    max-width: calc(100vw - 16px);
-  }
-  .flat-bar button {
-    appearance: none; border: 0; background: transparent; color: #fdf6e3;
-    width: 56px; height: 56px; border-radius: 50%; cursor: pointer;
-    display: grid; place-items: center; flex: none; padding: 0; font-family: inherit;
-    transition: background .18s, opacity .18s, transform .12s;
-  }
-  .flat-bar button:hover { background: rgba(253,246,227,.15); }
-  .flat-bar button:active { transform: scale(.92); }
-  .flat-bar button:disabled { opacity: .28; pointer-events: none; }
-  .flat-bar button svg { width: 27px; height: 27px; display: block; }
-  #flatPrev, #flatNext { background: rgba(253,246,227,.13); }
-  #flatNext { background: rgba(255,215,106,.26); color: #ffe9a8; }
-  #flatPrev:hover { background: rgba(253,246,227,.22); }
-  #flatNext:hover { background: rgba(255,215,106,.4); }
-  #flatDots { display: flex; gap: 5px; padding: 0 4px; align-items: center; }
-  #flatDots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(253,246,227,.35); transition: all .25s; flex: none; }
-  #flatDots i.on { background: #ffd76a; width: 18px; border-radius: 99px; }
-  #flatReadBtn { width: auto; border-radius: 999px; padding: 0 16px 0 12px; gap: 7px;
-    display: flex; font-size: 15px; letter-spacing: .06em; background: rgba(201,58,58,.9); }
-  #flatReadBtn:hover { background: rgba(219,72,72,.95); }
-  #flatReadBtn svg { width: 20px; height: 20px; }
-  /* 当页音频加载中：按钮里转个小圈 + 文字「加载中」，别让孩子以为没声 */
-  #flatReadBtn.loading::before {
-    content: ""; width: 17px; height: 17px; flex: none; border-radius: 50%;
-    border: 2.5px solid rgba(253,246,227,.35); border-top-color: #ffd76a;
-    animation: readSpin .8s linear infinite;
-  }
-  #flatReadBtn.loading svg { display: none; }
-  @keyframes readSpin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { #flatReadBtn.loading::before { animation: none; } }
+  /* 无底栏：自动朗读+自动翻页，点按书页暂停/继续；暂停时书页中央浮提示（非按钮） */
+  .pause-tip { position: absolute; z-index: 3; left: 50%; top: 50%;
+    transform: translate(-50%,-50%); background: rgba(61,44,34,.82);
+    border: 1px solid rgba(253,246,227,.25); border-radius: 999px;
+    padding: 12px 22px; font-size: 16px; letter-spacing: .06em; color: #fdf6e3;
+    pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+  .pause-tip.show { opacity: 1; }
+  .pause-tip b { color: #ffd76a; font-weight: 600; }
   .flat-label { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px;
     background: rgba(61,44,34,.55); border: 1px solid rgba(253,246,227,.2); border-radius: 999px;
     padding: 7px 14px; font-size: 13px; letter-spacing: .04em; color: rgba(253,246,227,.94);
@@ -557,19 +492,10 @@
   .flat-hint b { color: #ffd76a; font-weight: 600; }
   @media (max-width: 560px) {
     .flat-hint { display: none; } .flat-label { top: calc(58px + env(safe-area-inset-top, 0px)); }
-    .flat-bar { gap: 4px; padding: 5px 6px; }
-    .flat-bar button { width: 52px; height: 52px; }
-    #flatDots { gap: 3px; padding: 0 1px; }
-    #flatDots i { width: 5px; height: 5px; }
-    #flatDots i.on { width: 12px; }
-    #flatReadBtn { padding: 0 13px 0 10px; font-size: 14px; }
   }
   @media (orientation: landscape) and (max-height: 540px) and (max-width: 1100px) {
     .flat-wrap { padding-top: calc(40px + env(safe-area-inset-top, 0px)); }
-    .flat-book { width: min(100%, calc((100dvh - 118px) * 1.6)); }
-    .flat-bar { margin-top: 6px; padding: 3px 6px; }
-    .flat-bar button { width: 48px; height: 48px; }
-    .flat-bar button svg { width: 23px; height: 23px; }
+    .flat-book { width: min(100%, calc((100dvh - 64px) * 1.6)); }
   }
 
   .flat-img img { opacity: 0; transition: opacity .3s; }
@@ -660,26 +586,13 @@
 </section>
 <!-- 翻页绘本：左页文字 / 右页整幅插画 -->
 <section id="flat" aria-label="绘本">
-  <div class="flat-hint">点<b>右边</b>翻下一页 · <b>左边</b>上一页</div>
+  <div class="flat-hint" id="flatHint">自动朗读 · 读完自己翻页 · 点一下书页<b>暂停/继续</b></div>
+  <div class="pause-tip" id="pauseTip">已暂停 · 点一下书页<b>继续</b></div>
   <div class="flat-label" id="flatLabel">封面</div>
   <div class="flat-wrap">
     <div class="flat-stage">
-      <div class="flat-book" id="flatBook" aria-label="绘本：点右边翻下一页，点左边翻上一页，也可以滑动或拖动翻页"></div>
+      <div class="flat-book" id="flatBook" aria-label="绘本：自动朗读并自动翻页，点一下书页暂停或继续，也可以滑动或拖动翻页"></div>
     </div>
-    <nav class="flat-bar" aria-label="阅读控制">
-      <button id="flatPrev" aria-label="上一页">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-      </button>
-      <div id="flatDots" aria-hidden="true"></div>
-      <button id="flatNext" aria-label="下一页">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
-      </button>
-      <div class="sep"></div>
-      <button id="flatReadBtn" aria-label="停止自动朗读">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
-        <span>停止</span>
-      </button>
-    </nav>
   </div>
 </section>
 <div id="rotateTip" role="dialog" aria-label="横屏阅读提示">
@@ -782,6 +695,42 @@ var loadedKey = "";    // 主播放器当前页的原始地址
 var playToken = 0;     // 每次播放/停止递增，作废过期的等待回调
 var pendingPlay = false; // 当页正在等预载下载完再播
 var pendingTimer = null;
+/* ===== 自动阅读+自动翻页 =====
+   进书自动读封面，每页旁白播完（含 TTS 兜底播完/最终失败）停顿 1.2 秒自动翻下一页；
+   尾页播完停住不循环。点按书页暂停/继续；切语言/回书柜/切书/手动翻页都取消待翻定时器。 */
+var AUTO_TURN_DELAY = 1200;
+var autoPaused = false;      // 点按暂停中
+var autoTurnTimer = null;    // 播完等翻页的定时器
+var autoTurnPending = false; // 本页已播完、等着翻（暂停期间保留，继续后翻）
+var finishedPage = -1;       // 已播完的是哪页
+var ttsTimer = null;         // TTS 兜底看门狗：合成语音一直不结束也别卡死当页
+function cancelAutoTurn(clearPending) {
+  if (autoTurnTimer) { clearTimeout(autoTurnTimer); autoTurnTimer = null; }
+  if (clearPending) { autoTurnPending = false; finishedPage = -1; }
+}
+function scheduleAutoTurn(page) {
+  if (page < 0 || page >= 9) return; // 尾页播完停住，不循环不回书柜
+  if (document.body.dataset.view !== "flat") return;
+  if (page !== cur && page !== cur + 1) return; // 已手动翻走，旧页播完不串页误翻
+  cancelAutoTurn(false);
+  autoTurnPending = true;
+  finishedPage = page;
+  if (autoPaused) return; // 暂停中先记下，点继续后再翻
+  autoTurnTimer = setTimeout(function () {
+    autoTurnTimer = null;
+    if (autoPaused || document.body.dataset.view !== "flat") return;
+    if (cur !== page) return;
+    autoTurnPending = false;
+    finishedPage = -1;
+    goNext();
+  }, AUTO_TURN_DELAY);
+}
+function onNarrationFinished(page) {
+  narrationPage = -1;
+  setReadUI(false);
+  pumpPreload(); // 本页播完，后台接着顺序预载
+  scheduleAutoTurn(page);
+}
 function cacheBlob(src, url) {
   if (blobCache[src]) { try { URL.revokeObjectURL(blobCache[src]); } catch (e) {} }
   else blobOrder.push(src);
@@ -914,6 +863,8 @@ function loadNarration(n) {
   }
 }
 function stopNarration() {
+  cancelAutoTurn(true);
+  if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
   playToken++;
   pendingPlay = false;
   if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
@@ -937,7 +888,7 @@ function stopNarration() {
 function armWatchdog(n, stage) {
   if (playWatchdog) clearTimeout(playWatchdog);
   playWatchdog = setTimeout(function () {
-    if (narrationPage !== n || ttsActive) return;
+    if (autoPaused || narrationPage !== n || ttsActive) return;
     if (narration.readyState >= 2 || narration.currentTime > 0) return; // 已有数据/已出声
     if (stage === 0 && !narration.error && narration.networkState === 2) {
       armWatchdog(n, 1); // 还在下载，给它时间，不打断
@@ -1029,25 +980,33 @@ function speakFallback(n) {
     var done = function () {
       if (!ttsActive) return;
       ttsActive = false;
-      narrationPage = -1;
-      setReadUI(false);
+      if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+      onNarrationFinished(n); // TTS 读完（或出错）同样停顿后自动翻页
     };
+    /* 合成语音偶尔不触发 onend/onerror：按文本长度估时兜底，到时取消并自动翻页，不卡当页 */
+    var estMs = Math.min(45000, Math.max(12000,
+      (narrLang === "en" ? t.split(/\s+/).length * 450 : t.length * 350) + 5000));
+    if (ttsTimer) clearTimeout(ttsTimer);
+    ttsTimer = setTimeout(function () {
+      try { speechSynthesis.cancel(); } catch (e3) {}
+      done();
+    }, estMs);
     var u1 = new SpeechSynthesisUtterance(t);
     u1.lang = narrLang === "en" ? "en-US" : "zh-CN";
     u1.rate = narrLang === "en" ? 0.88 : 0.92;
     u1.onend = done; u1.onerror = done;
     speechSynthesis.speak(u1);
     return true;
-  } catch (e) { ttsActive = false; return false; }
+  } catch (e) { ttsActive = false; if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; } return false; }
 }
 function retryNarration() {
-  if (narrationPage < 0 || retryInFlight) return;
+  if (autoPaused || narrationPage < 0 || retryInFlight) return;
   if (narrationRetried) {
     /* 预录音频两次都加载不出来（多半是文件没跟上）：合成语音兜底读本页，不让孩子对着哑巴书 */
     if (speakFallback(narrationPage)) return;
-    narrationPage = -1;
-    setReadUI(false);
+    var failedPage = narrationPage;
     chime();
+    onNarrationFinished(failedPage); // 预录+TTS 都失败：停顿后自动翻下一页，不卡死当页
     return;
   }
   narrationRetried = true;
@@ -1064,6 +1023,7 @@ function retryNarration() {
   }
   armWatchdog(narrationPage, 1);
   var pr = narration.play();
+  if (pr && pr.then) pr.then(function () { retryInFlight = false; });
   if (pr && pr.catch) pr.catch(function (err) {
     retryInFlight = false;
     if (err && err.name === "AbortError") return;
@@ -1083,9 +1043,8 @@ narration.addEventListener("waiting", function () {
   if (narrationPage >= 0) setReadUI(true, true);
 });
 narration.addEventListener("ended", function () {
-  narrationPage = -1;
-  setReadUI(false);
-  pumpPreload(); // 本页播完，后台接着顺序预载
+  var endedPage = narrationPage;
+  onNarrationFinished(endedPage);
 });
 narration.addEventListener("error", function () {
   if (narrationPage >= 0) { if (!retryInFlight) retryNarration(); return; }
@@ -1117,7 +1076,9 @@ function exitBookView() {
   viewMode = "shelf";
   document.body.dataset.view = "shelf";
   cancelPreloadQueue(); // 回书柜：停掉后台预载，不在书柜偷偷下音频
-  stopNarration();
+  autoPaused = false;
+  stopNarration(); // 内含取消待执行的自动翻页，回书柜后不误翻
+  if (window.__syncAutoUI) window.__syncAutoUI(false);
   rotateTip.classList.remove("show");
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   try {
@@ -1228,16 +1189,12 @@ row3El.appendChild(spinesEl);
 document.getElementById("backBtn").addEventListener("click", exitBookView);
 
 var TOTAL = 10; // 0 封面，1-8 正文，9 尾页
-var autoRead = true; // 翻页自动朗读：进书读封面，翻到哪页读哪页；点停止可关
+var autoRead = true; // 自动朗读+自动翻页；点按书页暂停/继续（暂停时 autoRead=false）
 var bookEl = document.getElementById("flatBook");
 var labelEl = document.getElementById("flatLabel");
-var prevBtn = document.getElementById("flatPrev");
-var nextBtn = document.getElementById("flatNext");
-var readBtn = document.getElementById("flatReadBtn");
-var readLabel = readBtn.querySelector("span");
-var dotsEl = document.getElementById("flatDots");
-var NEXT_SVG = nextBtn.innerHTML;
-var RESTART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4.5V9h4.5"/></svg>';
+var hintEl = document.getElementById("flatHint");
+var pauseTipEl = document.getElementById("pauseTip");
+var HINT_AUTO = '自动朗读 · 读完自己翻页 · 点一下书页<b>暂停/继续</b>';
 
 function rubyLine(line) {
   return line.map(function (ch) { return "<ruby>" + ch[0] + "<rt>" + ch[1] + "</rt></ruby>"; }).join("");
@@ -1250,9 +1207,7 @@ var cur = 0;
 var anim = null;
 var drag = null;
 var queuedTurn = 0; /* 翻页动画中连点：先记下，动画一完立刻接着翻 */
-var stageEl = bookEl.parentElement; /* 热区扩到书外桌面：点书外左右也能翻 */
-var flatCurlPrev = null, flatCurlNext = null;
-var CURL_HTML = '<div class="curlPaper"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>';
+var stageEl = bookEl.parentElement; /* 手势区扩到书外桌面：轻扫/拖拽翻页、点按暂停继续 */
 
 /* 左页（文字）：0 书名页，1-8 正文拼音+英文，9 尾页 */
 function leftHTML(i) {
@@ -1324,20 +1279,7 @@ function buildLeaves() {
   bookEl.appendChild(spine);
   leaves = [];
   for (var i = 0; i < TOTAL; i++) leaves.push(makeLeaf(i));
-  /* 页角卷起提示长在书页角上 */
-  flatCurlPrev = document.createElement("div");
-  flatCurlPrev.className = "flat-curl prev";
-  flatCurlPrev.setAttribute("aria-hidden", "true");
-  flatCurlPrev.innerHTML = CURL_HTML;
-  flatCurlNext = document.createElement("div");
-  flatCurlNext.className = "flat-curl next";
-  flatCurlNext.setAttribute("aria-hidden", "true");
-  flatCurlNext.innerHTML = CURL_HTML;
-  bookEl.appendChild(flatCurlPrev);
-  bookEl.appendChild(flatCurlNext);
 }
-for (var d = 0; d < TOTAL; d++) dotsEl.appendChild(document.createElement("i"));
-
 function setAngle(leaf, deg) {
   leaf.angle = deg;
   leaf.el.style.transform = "rotateY(" + deg + "deg)";
@@ -1354,22 +1296,25 @@ function layoutLeaves() {
   });
 }
 function updateUI() {
-  var kids = dotsEl.children;
-  for (var i = 0; i < kids.length; i++) kids[i].className = i === cur ? "on" : "";
   labelEl.textContent = cur === 0 ? "封面" : cur === 9 ? "尾页" : "第 " + cur + " 页 · 共 8 页";
-  prevBtn.disabled = cur <= 0;
-  if (flatCurlPrev) flatCurlPrev.classList.toggle("off", cur <= 0);
-  nextBtn.innerHTML = cur >= TOTAL - 1 ? RESTART_SVG : NEXT_SVG;
-  nextBtn.setAttribute("aria-label", cur >= TOTAL - 1 ? "再读一遍" : "下一页");
 }
-/* 朗读按钮：播放中=停止（同时关自动朗读）；关着=继续（恢复自动并读当前页） */
-window.__syncReadBtn = function (playing, loading) {
-  readLabel.textContent = loading ? "加载中" : playing ? "停止" : autoRead ? "朗读" : "继续";
-  readBtn.classList.toggle("loading", !!loading);
-  readBtn.setAttribute("aria-busy", loading ? "true" : "false");
-  readBtn.setAttribute("aria-label", loading ? "朗读加载中，点按停止" : playing ? "停止自动朗读" : "继续自动朗读");
+/* 顶部提示随状态变：自动阅读说明 / 加载中 / 已暂停；暂停浮提示同步显隐 */
+window.__syncAutoUI = function (loading) {
+  if (pauseTipEl) pauseTipEl.classList.toggle("show",
+    autoPaused && document.body.dataset.view === "flat");
+  if (!hintEl) return;
+  hintEl.innerHTML = autoPaused ? '已暂停 · 点一下书页<b>继续</b>'
+    : loading ? '正在加载朗读…'
+    : HINT_AUTO;
 };
+/* 旧朗读按钮已去掉：音频逻辑的 UI 回调改走顶部提示，不留空引用 */
+window.__syncReadBtn = function (playing, loading) { window.__syncAutoUI(!!loading); };
 function onPageChanged() {
+  if (autoPaused) {
+    /* 暂停中翻页动画落定：不打断已暂停的当页旁白，继续时从这里续播 */
+    updateUI();
+    return;
+  }
   if (autoRead) {
     if (narrationPage !== cur) playNarration(cur); /* 翻页瞬间已开读新页就不重读 */
     else loadNarration(cur);
@@ -1395,7 +1340,10 @@ function setNarrLang(lang) {
   syncLangUI();
   if (document.body.dataset.view === "flat") {
     ensureAudio();
+    cancelAutoTurn(true); // 切语言取消待翻，当前页新语言读完再自动翻
+    autoPaused = false;
     autoRead = true;
+    window.__syncAutoUI(false);
     playNarration(cur); /* 立即用新语言旁白重读当前页，预载队列随之按新语言重排 */
   } else {
     cancelPreloadQueue();
@@ -1405,17 +1353,66 @@ langZhBtn.addEventListener("click", function () { setNarrLang("zh"); });
 langEnBtn.addEventListener("click", function () { setNarrLang("en"); });
 syncLangUI();
 
-readBtn.addEventListener("click", function () {
+/* 点按书页：暂停/继续。暂停时旁白停、自动翻页停；继续时续播当页，
+   若正处在播完等翻页的停顿期，继续后停顿再翻。 */
+function togglePause() {
+  if (document.body.dataset.view !== "flat") return;
   ensureAudio();
-  if (narrationPage >= 0 && (ttsActive || pendingPlay || !narration.paused)) {
+  if (!autoPaused) {
+    autoPaused = true;
     autoRead = false;
-    stopNarration();
+    cancelAutoTurn(false); // 停待翻定时器，但保留 pending，继续后翻
+    if (playWatchdog) { clearTimeout(playWatchdog); playWatchdog = null; }
+    if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = null; }
+    if (pendingPlay) {
+      /* 当页还在等下载：作废这次待播，继续时重新读当页，不串音 */
+      playToken++;
+      pendingPlay = false;
+      if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+      narrationPage = -1;
+    }
+    if (ttsActive) {
+      try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) {}
+    } else if (!narration.paused) {
+      narration.pause(); // 保留进度，继续时续播
+    }
   } else {
+    autoPaused = false;
     autoRead = true;
-    playNarration(cur);
+    if (anim) {
+      /* 翻页动画中恢复：新页旁白已在播/已暂停，动画落定后 onPageChanged 会接上，不抢读旧页 */
+      if (narrationPage >= 0 && narration.paused && !ttsActive) {
+        var pr2 = narration.play();
+        if (pr2 && pr2.catch) pr2.catch(function () {});
+      }
+    } else if (autoTurnPending && finishedPage === cur && cur < TOTAL - 1) {
+      scheduleAutoTurn(cur); // 停顿期被暂停：继续后停顿 1.2 秒翻页
+    } else if (ttsActive) {
+      try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) {}
+      /* TTS 看门狗重新计时，合成语音卡住仍能自动翻 */
+      var t = pageSpeakText(cur);
+      var estMs = Math.min(45000, Math.max(12000,
+        (narrLang === "en" ? t.split(/\s+/).length * 450 : t.length * 350) + 5000));
+      if (ttsTimer) clearTimeout(ttsTimer);
+      ttsTimer = setTimeout(function () {
+        if (!ttsActive) return;
+        ttsActive = false;
+        try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e2) {}
+        onNarrationFinished(cur);
+      }, estMs);
+    } else if (narrationPage === cur && narration.paused && loadedKey) {
+      var pr = narration.play(); // 从暂停处续播当页
+      if (pr && pr.catch) pr.catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        retryNarration();
+      });
+      armWatchdog(cur, 0);
+    } else {
+      playNarration(cur); // 当页没在播（加载中被暂停/尾页已播完）：重新读当页
+    }
   }
-  window.__syncReadBtn(narrationPage >= 0 && (ttsActive || pendingPlay || !narration.paused), pendingPlay);
-});
+  window.__syncAutoUI(false);
+}
 
 function animateLeaf(leaf, to, done) {
   if (REDUCED) { setAngle(leaf, to); if (done) done(); return; }
@@ -1436,6 +1433,8 @@ function stepAnim(now) {
 }
 function goNext() {
   if (anim || drag) return;
+  cancelAutoTurn(true); // 手动/自动翻页都清掉待翻，避免重复翻
+  autoPaused = false; autoRead = true; window.__syncAutoUI(false);
   if (cur >= TOTAL - 1) {
     cur = 0; layoutLeaves(); onPageChanged();
     ensureAudio(); flipSound();
@@ -1450,6 +1449,8 @@ function goNext() {
 }
 function goPrev() {
   if (anim || drag || cur <= 0) return;
+  cancelAutoTurn(true);
+  autoPaused = false; autoRead = true; window.__syncAutoUI(false);
   var leaf = leaves[cur - 1];
   setBase(cur - 1, cur); /* 底层先摆好上一跨页，翻回的页落上去 */
   leaf.el.style.visibility = "visible";
@@ -1460,41 +1461,23 @@ function goPrev() {
   if (autoRead) playNarration(cur - 1);
   animateLeaf(leaf, 0, function () { cur--; layoutLeaves(); onPageChanged(); });
 }
-prevBtn.addEventListener("click", goPrev);
-nextBtn.addEventListener("click", goNext);
 window.addEventListener("keydown", function (e) {
   if (document.body.dataset.view !== "flat") return;
-  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goNext(); }
+  if (e.key === "ArrowRight") { e.preventDefault(); goNext(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); goPrev(); }
+  else if (e.key === " ") { e.preventDefault(); togglePause(); }
 });
 
-/* 翻页三件套：点左右热区 / 轻扫 / 拖拽，手指拖到哪纸弯到哪 */
-/* 点按热区按书的位置算：书右 42% 下一页、左 42% 上一页，中间书脊不翻；
-   点到书外桌面也算（左边桌面=上一页，右边桌面=下一页） */
-function tapZone(clientX) {
-  var r = bookEl.getBoundingClientRect();
-  var rel = (clientX - r.left) / (r.width || 1);
-  return rel > 0.58 ? 1 : rel < 0.42 ? -1 : 0;
-}
-function pressCurl(zone, on) {
-  var el = zone > 0 ? flatCurlNext : zone < 0 ? flatCurlPrev : null;
-  if (el) el.classList.toggle("press", !!on);
-}
+/* 手势：点按=暂停/继续；轻扫/拖拽=家长手动翻页，手指拖到哪纸弯到哪 */
 stageEl.addEventListener("pointerdown", function (e) {
   drag = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, dir: 0, leaf: null, moved: false };
   try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
-  pressCurl(tapZone(e.clientX), true); /* 页角先掀起来给反馈，松手就翻 */
 });
 stageEl.addEventListener("pointermove", function (e) {
-  if (!drag && e.pointerType === "mouse") {
-    var zone = tapZone(e.clientX);
-    if (flatCurlNext) flatCurlNext.classList.toggle("hover", zone > 0);
-    if (flatCurlPrev) flatCurlPrev.classList.toggle("hover", zone < 0);
-  }
   if (!drag || e.pointerId !== drag.id) return;
   var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) > 9) {
-    if (Math.abs(dx) < Math.abs(dy) * 0.7) { drag = null; pressCurl(1, false); pressCurl(-1, false); return; }
+    if (Math.abs(dx) < Math.abs(dy) * 0.7) { drag = null; return; }
     if (anim) { drag.moved = true; return; } /* 动画中只记手势，不抢正在翻的纸 */
     drag.moved = true;
     bookEl.classList.add("dragging");
@@ -1517,6 +1500,8 @@ stageEl.addEventListener("pointermove", function (e) {
   else setAngle(drag.leaf, Math.max(-180, Math.min(0, -180 + ratio * 180)));
 });
 function completeTurn(d) {
+  cancelAutoTurn(true); // 家长手动翻页：取消待翻，翻到哪页读哪页、读完继续自动翻
+  autoPaused = false; autoRead = true; window.__syncAutoUI(false);
   ensureAudio(); flipSound();
   if (autoRead) playNarration(d.dir === 1 ? cur + 1 : cur - 1);
   if (d.dir === 1) animateLeaf(d.leaf, -180, function () { cur++; layoutLeaves(); onPageChanged(); });
@@ -1525,17 +1510,13 @@ function completeTurn(d) {
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   bookEl.classList.remove("dragging");
-  pressCurl(1, false); pressCurl(-1, false);
   var d = drag; drag = null;
   var dx = e.clientX - d.x, dy = e.clientY - d.y;
   var dt = performance.now() - d.t;
   if (Math.hypot(dx, dy) < 16 && dt < 1200) {
-    /* 点按：左右热区翻页，中间不翻。先把微动的纸放平再翻 */
+    /* 点按书页：暂停/继续，不翻页。先把微动的纸放平 */
     if (d.leaf) { setAngle(d.leaf, d.dir === 1 ? 0 : -180); layoutLeaves(); }
-    var zone = tapZone(e.clientX);
-    if (anim) { if (zone) queuedTurn = zone; }
-    else if (zone > 0) goNext();
-    else if (zone < 0) goPrev();
+    togglePause();
     return;
   }
   var swipe = Math.abs(dx) >= 28 && dt <= 420 && Math.abs(dx) > Math.abs(dy) * 1.3;
@@ -1561,7 +1542,6 @@ stageEl.addEventListener("pointerup", endDrag);
 stageEl.addEventListener("pointercancel", function (e) {
   if (!drag || e.pointerId !== drag.id) return;
   bookEl.classList.remove("dragging");
-  pressCurl(1, false); pressCurl(-1, false);
   var d = drag; drag = null;
   if (d.leaf) animateLeaf(d.leaf, d.dir === 1 ? 0 : -180, function () { layoutLeaves(); });
   else layoutLeaves();
@@ -1571,7 +1551,10 @@ function openFlat(id) {
   book = FLAT_BOOKS[id] || FLAT_BOOKS.pingan;
   cur = 0;
   anim = null; drag = null; queuedTurn = 0;
-  autoRead = true; /* 每次进书都自动朗读，从封面开始 */
+  cancelAutoTurn(true); // 切书取消上一本的待翻，不串书误翻
+  autoPaused = false;
+  autoRead = true; /* 每次进书都自动朗读+自动翻页，从封面开始 */
+  window.__syncAutoUI(false);
   buildLeaves();
   layoutLeaves();
   onPageChanged(); /* 自动读封面（点封面进来的，手势已解锁音频） */
